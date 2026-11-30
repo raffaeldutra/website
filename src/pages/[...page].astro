@@ -1,0 +1,21 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import { nameOf, pagePath, translationOf } from '../lib/content';
+
+// Cada arquivo de src/content/pages/<idioma> vira uma página no mesmo caminho (menos a inicial).
+export async function getStaticPaths() {
+  const pages = await getCollection('pages', (entry) => nameOf(entry) !== 'home');
+  return pages.map((entry) => ({ params: { page: pagePath(entry).slice(1, -1) }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const translation = await translationOf(entry);
+---
+
+<Base title={entry.data.title} description={entry.data.description} translation={translation}>
+  <article class="prose">
+    <Content />
+  </article>
+</Base>

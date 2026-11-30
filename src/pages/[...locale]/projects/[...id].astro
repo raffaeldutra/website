@@ -1,0 +1,39 @@
+---
+import { render } from 'astro:content';
+import Base from '../../../layouts/Base.astro';
+import Tags from '../../../components/Tags.astro';
+import { LOCALES, localeParam, toLocale } from '../../../i18n';
+import { ui } from '../../../i18n/ui';
+import { localeOf, nameOf, projects, translationOf } from '../../../lib/content';
+
+export async function getStaticPaths() {
+  const entries = (await Promise.all(LOCALES.map((locale) => projects(locale)))).flat();
+  return entries.map((project) => ({
+    params: { locale: localeParam(localeOf(project)), id: nameOf(project) },
+    props: { project },
+  }));
+}
+
+const { project } = Astro.props;
+const { title, description, repo, demo, tags } = project.data;
+const { Content } = await render(project);
+const translation = await translationOf(project);
+const t = ui[toLocale(Astro.currentLocale)];
+---
+
+<Base title={title} description={description} translation={translation} fallback="/projects/">
+  <article class="prose">
+    <header class="article-header">
+      <div class="meta"><Tags tags={tags} /></div>
+      <h1>{title}</h1>
+      <p class="lead">{description}</p>
+      {(repo || demo) && (
+        <p class="meta">
+          {repo && <a href={repo}>{t.repository}</a>}
+          {demo && <a href={demo}>Demo ↗</a>}
+        </p>
+      )}
+    </header>
+    <Content />
+  </article>
+</Base>

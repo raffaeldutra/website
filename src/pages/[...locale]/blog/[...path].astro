@@ -1,0 +1,23 @@
+---
+import { render } from 'astro:content';
+import Article from '../../../layouts/Article.astro';
+import { LOCALES, localeParam } from '../../../i18n';
+import { entryPath, localeOf, published, translationOf } from '../../../lib/content';
+
+export async function getStaticPaths() {
+  const entries = (await Promise.all(LOCALES.map((locale) => published('blog', locale)))).flat();
+  return entries.map((entry) => ({
+    // "2026/09/15/slug", a parte do endereço depois de /blog/.
+    params: { locale: localeParam(localeOf(entry)), path: entryPath(entry).split('/blog/')[1].slice(0, -1) },
+    props: { entry },
+  }));
+}
+
+const { entry } = Astro.props;
+const { Content, headings } = await render(entry);
+const translation = await translationOf(entry);
+---
+
+<Article {...entry.data} body={entry.body} headings={headings} translation={translation} fallback="/blog/">
+  <Content />
+</Article>

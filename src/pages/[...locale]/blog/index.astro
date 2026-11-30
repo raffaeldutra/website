@@ -1,0 +1,53 @@
+---
+import Base from '../../../layouts/Base.astro';
+import PostList from '../../../components/PostList.astro';
+import { published } from '../../../lib/content';
+import { localePaths, type Locale } from '../../../i18n';
+import { ui } from '../../../i18n/ui';
+
+export const getStaticPaths = localePaths;
+
+const { locale } = Astro.props as { locale: Locale };
+const t = ui[locale];
+
+const entries = await published('blog', locale);
+// As entradas chegam ordenadas por data, então os anos também saem em ordem.
+const years = Map.groupBy(entries, (e) => e.data.date.getUTCFullYear());
+---
+
+<Base title="Blog">
+  <h1>{t.allArticles}</h1>
+
+  {entries.length === 0 && <p class="muted">{t.nothingYet}</p>}
+
+  {[...years].map(([year, items]) => (
+    <section class="year">
+      <h2>{year}</h2>
+      <PostList entries={items} hideYear />
+    </section>
+  ))}
+
+  <p class="muted" id="no-results" hidden>{t.noResults}</p>
+</Base>
+
+<script>
+  // Busca do cabeçalho: blog/?q=termo filtra a lista enquanto se digita.
+  const input = document.querySelector<HTMLInputElement>('.search input')!;
+  const years = [...document.querySelectorAll<HTMLElement>('.year')];
+  const empty = document.getElementById('no-results')!;
+
+  const filter = () => {
+    const term = input.value.trim().toLowerCase();
+    for (const year of years) {
+      const items = [...year.querySelectorAll<HTMLElement>('.post-list > li')];
+      for (const item of items) item.hidden = !item.dataset.search?.includes(term);
+      year.hidden = items.every((item) => item.hidden);
+    }
+    empty.hidden = !term || years.some((year) => !year.hidden);
+  };
+
+  input.value = new URLSearchParams(location.search).get('q') ?? '';
+  input.addEventListener('input', filter);
+  input.form!.addEventListener('submit', (event) => event.preventDefault());
+  filter();
+</script>

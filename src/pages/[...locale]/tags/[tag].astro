@@ -1,0 +1,37 @@
+---
+import Base from '../../../layouts/Base.astro';
+import PostList from '../../../components/PostList.astro';
+import ProjectList from '../../../components/ProjectList.astro';
+import { LOCALES, localePath, localeParam, otherLocale, type Locale } from '../../../i18n';
+import { ui } from '../../../i18n/ui';
+import { allTags, type Entry } from '../../../lib/content';
+import type { CollectionEntry } from 'astro:content';
+
+export async function getStaticPaths() {
+  const tags = new Map(await Promise.all(LOCALES.map(async (locale) => [locale, await allTags(locale)] as const)));
+  return LOCALES.flatMap((locale) =>
+    tags.get(locale)!.map((tag) => ({
+      params: { locale: localeParam(locale), tag: tag.slug },
+      props: { tag, locale, translated: tags.get(otherLocale(locale))!.some(({ slug }) => slug === tag.slug) },
+    })),
+  );
+}
+
+const { tag, locale, translated } = Astro.props as {
+  tag: Awaited<ReturnType<typeof allTags>>[number];
+  locale: Locale;
+  translated: boolean;
+};
+const t = ui[locale];
+const translation = translated ? localePath(otherLocale(locale), `/tags/${tag.slug}/`) : null;
+const entries = tag.entries.filter((e): e is Entry => e.collection !== 'projects');
+const tagged = tag.entries.filter((e): e is CollectionEntry<'projects'> => e.collection === 'projects');
+entries.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+---
+
+<Base title={`#${tag.name}`} translation={translation} fallback="/tags/">
+  <h1>#{tag.name}</h1>
+  <p><a href={localePath(locale, '/tags/')}>{t.allTags}</a></p>
+  {entries.length > 0 && <PostList entries={entries} />}
+  {tagged.length > 0 && <ProjectList projects={tagged} />}
+</Base>

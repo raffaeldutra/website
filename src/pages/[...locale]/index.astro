@@ -1,0 +1,41 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Featured from '../../components/Featured.astro';
+import PostList from '../../components/PostList.astro';
+import { localePath, localePaths, type Locale } from '../../i18n';
+import { ui } from '../../i18n/ui';
+import { page, published } from '../../lib/content';
+
+export const getStaticPaths = localePaths;
+
+const { locale } = Astro.props as { locale: Locale };
+const t = ui[locale];
+const home = await page(locale, 'home');
+const { Content } = await render(home);
+const posts = await published('blog', locale);
+
+// Até três posts com `featured: true`; sem nenhum marcado, os três mais novos.
+const marked = posts.filter((p) => p.data.featured);
+const featured = (marked.length > 0 ? marked : posts).slice(0, 3);
+const recent = posts.filter((p) => !featured.includes(p)).slice(0, 8);
+---
+
+<Base description={home.data.description}>
+  <section class="intro">
+    <h1>{home.data.headline ?? home.data.title}</h1>
+    <Content />
+  </section>
+
+  {featured.length > 0 && <Featured entries={featured} />}
+
+  {recent.length > 0 && (
+    <section>
+      <div class="section-title">
+        <h2>{t.moreArticles}</h2>
+        <a href={localePath(locale, '/blog/')}>{t.seeAll}</a>
+      </div>
+      <PostList entries={recent} />
+    </section>
+  )}
+</Base>

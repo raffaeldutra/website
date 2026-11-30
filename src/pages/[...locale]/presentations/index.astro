@@ -1,0 +1,20 @@
+---
+import Base from '../../../layouts/Base.astro';
+import PostList from '../../../components/PostList.astro';
+import { published } from '../../../lib/content';
+import { localePaths, type Locale } from '../../../i18n';
+import { ui } from '../../../i18n/ui';
+
+export const getStaticPaths = localePaths;
+
+const { locale } = Astro.props as { locale: Locale };
+const t = ui[locale];
+
+const entries = await published('talks', locale);
+---
+
+<Base title={t.talks}>
+  <h1>{t.talks}</h1>
+  <p class="muted">{t.talksLead}</p>
+  <PostList entries={entries} />
+</Base>
