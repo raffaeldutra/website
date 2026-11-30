@@ -1,0 +1,18 @@
+---
+import { localePath, toLocale } from '../i18n';
+
+interface Props {
+  tags: { slug: string; name: string; entries: unknown[] }[];
+}
+
+const { tags } = Astro.props;
+const locale = toLocale(Astro.currentLocale);
+---
+
+<ul class="tag-cloud">
+  {tags.map(({ slug, name, entries }) => (
+    <li>
+      <a class="tag" href={localePath(locale, `/tags/${slug}/`)}>{name} <span>{entries.length}</span></a>
+    </li>
+  ))}
+</ul>

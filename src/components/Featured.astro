@@ -1,0 +1,29 @@
+---
+import { toLocale } from '../i18n';
+import { ui } from '../i18n/ui';
+import { entryPath, isoDate, shortDate, type Entry } from '../lib/content';
+
+interface Props {
+  entries: Entry[];
+}
+
+const { entries } = Astro.props;
+const locale = toLocale(Astro.currentLocale);
+const t = ui[locale];
+---
+
+<section class="featured" aria-label={t.featured} data-count={entries.length}>
+  {entries.map((entry) => {
+    const { data } = entry;
+    return (
+    <a class="feature" href={entryPath(entry)}>
+      <span class="feature-meta">
+        {data.tags[0] && <strong>{data.tags[0]}</strong>}
+        <time datetime={isoDate(data.date)}>{shortDate(data.date, locale)}</time>
+      </span>
+      <h2>{data.title}</h2>
+      <p>{data.description}</p>
+    </a>
+    );
+  })}
+</section>

@@ -1,0 +1,17 @@
+---
+import { localePath, toLocale } from '../i18n';
+import { tagSlug } from '../lib/content';
+
+interface Props {
+  tags: string[];
+}
+
+const { tags } = Astro.props;
+const locale = toLocale(Astro.currentLocale);
+---
+
+{tags.length > 0 && (
+  <div class="tags">
+    {tags.map((tag) => <a class="tag" href={localePath(locale, `/tags/${tagSlug(tag)}/`)}>{tag}</a>)}
+  </div>
+)}

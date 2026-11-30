@@ -1,0 +1,24 @@
+---
+import { LINKS, SITE } from '../consts';
+import { localePath, toLocale } from '../i18n';
+import { ui } from '../i18n/ui';
+
+const locale = toLocale(Astro.currentLocale);
+const t = ui[locale];
+// Links internos apontam para a versão no idioma da página.
+const links = LINKS.map(({ href, label }) => ({
+  href: href.startsWith('/') ? localePath(locale, href) : href,
+  label: t.labels[label] ?? label,
+}));
+
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+  <div class="shell">
+    <span>© {year} {SITE.title}</span>
+    <nav aria-label={t.footerNav}>
+      {links.map(({ href, label }) => <a href={href}>{label}</a>)}
+    </nav>
+  </div>
+</footer>

@@ -1,0 +1,35 @@
+---
+import { toLocale } from '../i18n';
+import { ui } from '../i18n/ui';
+import Tags from './Tags.astro';
+import { entryPath, isoDate, readingTime, shortDate, tagSlug, type Entry } from '../lib/content';
+
+interface Props {
+  entries: Entry[];
+  /** Esconde o ano quando a lista já está agrupada por ano. */
+  hideYear?: boolean;
+}
+
+const { entries, hideYear = false } = Astro.props;
+const locale = toLocale(Astro.currentLocale);
+const t = ui[locale];
+---
+
+{entries.length === 0 && <p class="muted">{t.nothingYet}</p>}
+
+<ul class="post-list">
+  {entries.map((entry) => {
+    const { collection, data, body } = entry;
+    return (
+    <li data-search={[data.title, data.description, ...data.tags, ...data.tags.map(tagSlug)].join(' ').toLowerCase()}>
+      <h3><a href={entryPath(entry)}>{data.title}</a></h3>
+      {data.description && <p>{data.description}</p>}
+      <div class="meta">
+        <time datetime={isoDate(data.date)}>{shortDate(data.date, locale, !hideYear)}</time>
+        {collection === 'blog' && <span>{readingTime(body)} min</span>}
+        <Tags tags={data.tags} />
+      </div>
+    </li>
+    );
+  })}
+</ul>
