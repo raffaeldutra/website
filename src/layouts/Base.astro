@@ -1,0 +1,79 @@
+---
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { SITE } from '../consts';
+import { HTML_LANG, localePath, otherLocale, switchLocale, toLocale } from '../i18n';
+import { ui } from '../i18n/ui';
+
+interface Props {
+  title?: string;
+  description?: string;
+  /** Endereço da tradução. Omitido: mesmo caminho no outro idioma. `null`: não há tradução. */
+  translation?: string | null;
+  /** Para onde o seletor de idioma leva quando não há tradução. */
+  fallback?: string;
+}
+
+const locale = toLocale(Astro.currentLocale);
+const other = otherLocale(locale);
+const { title, description = ui[locale].description, translation, fallback = '/' } = Astro.props;
+const translated = translation === undefined ? switchLocale(Astro.url.pathname, locale, other) : translation;
+// Endereços das versões desta página, para os buscadores.
+const alternates = translated
+  ? [
+      { lang: HTML_LANG[locale], path: Astro.url.pathname },
+      { lang: HTML_LANG[other], path: translated },
+      { lang: 'x-default', path: locale === 'pt-br' ? Astro.url.pathname : translated },
+    ]
+  : [];
+const fullTitle = title ? `${title} · ${SITE.title}` : SITE.title;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang={HTML_LANG[locale]}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={new URL('/img/og-img.png', Astro.site)} />
+    <link rel="canonical" href={canonical} />
+    {alternates.map(({ lang, path }) => <link rel="alternate" hreflang={lang} href={new URL(path, Astro.site)} />)}
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate" type="application/rss+xml" title={SITE.title} href={localePath(locale, '/index.xml')} />
+    <script is:inline>
+      // Aplica o tema salvo antes da primeira pintura, para não piscar.
+      try {
+        const theme = localStorage.getItem('theme');
+        if (theme) document.documentElement.dataset.theme = theme;
+      } catch {}
+    </script>
+    {import.meta.env.PROD && (
+      <script is:inline define:vars={{ id: SITE.analyticsId, domain: Astro.site?.hostname }}>
+        // Não conta visitas do preview local nem do acesso pela rede.
+        if (location.hostname === domain) {
+          window.dataLayer = window.dataLayer || [];
+          window.gtag = function () { window.dataLayer.push(arguments); };
+          window.gtag('js', new Date());
+          window.gtag('config', id);
+          const tag = document.createElement('script');
+          tag.async = true;
+          tag.src = `https://www.googletagmanager.com/gtag/js?id=${id}`;
+          document.head.append(tag);
+        }
+      </script>
+    )}
+  </head>
+  <body>
+    <Header switchHref={translated ?? localePath(other, fallback)} />
+    <main class="shell">
+      <slot />
+    </main>
+    <Footer />
+  </body>
+</html>

@@ -1,0 +1,73 @@
+---
+import type { MarkdownHeading } from 'astro';
+import Base from './Base.astro';
+import Tags from '../components/Tags.astro';
+import { toLocale } from '../i18n';
+import { ui } from '../i18n/ui';
+import { isoDate, longDate, readingTime } from '../lib/content';
+
+interface Props {
+  title: string;
+  date: Date;
+  description?: string;
+  tags: string[];
+  body?: string;
+  headings: MarkdownHeading[];
+  translation: string | null;
+  /** Seção para onde o seletor de idioma leva quando não há tradução. */
+  fallback: string;
+}
+
+const { title, date, description, tags, body, headings, translation, fallback } = Astro.props;
+const locale = toLocale(Astro.currentLocale);
+const t = ui[locale];
+const toc = headings.filter(({ depth }) => depth === 2 || depth === 3);
+
+// Um resumo que só repete o texto não aparece no topo (continua nas listagens e na meta description).
+const plain = (text: string) => text.replace(/\]\([^)]*\)|[\[\]*`_]/g, '').replace(/\s+/g, ' ');
+const repeated = Boolean(body && description && plain(body).includes(plain(description.replace(/…$/, ''))));
+---
+
+<Base title={title} description={description} translation={translation} fallback={fallback}>
+  <div class="article-layout">
+    <article class="prose">
+      <header class="article-header">
+        <div class="meta">
+          <time datetime={isoDate(date)}>{longDate(date, locale)}</time>
+          {body && <span>{t.readingTime(readingTime(body))}</span>}
+          <Tags tags={tags} />
+        </div>
+        <h1>{title}</h1>
+        {description && !repeated && <p class="lead">{description}</p>}
+      </header>
+      <slot />
+    </article>
+
+    {toc.length > 1 && (
+      <nav class="toc" aria-label={t.onThisPage}>
+        <p>{t.onThisPage}</p>
+        <ul>
+          {toc.map(({ depth, slug, text }) => (
+            <li class={`depth-${depth}`}><a href={`#${slug}`}>{text}</a></li>
+          ))}
+        </ul>
+      </nav>
+    )}
+  </div>
+</Base>
+
+<script>
+  // Destaca no sumário a seção que está sendo lida.
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('.toc a')];
+  const targets = links.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1))));
+
+  const update = () => {
+    const current = Math.max(0, targets.findLastIndex((el) => el && el.getBoundingClientRect().top < 120));
+    links.forEach((a, i) => a.classList.toggle('active', i === current));
+  };
+
+  if (links.length) {
+    addEventListener('scroll', update, { passive: true });
+    update();
+  }
+</script>
