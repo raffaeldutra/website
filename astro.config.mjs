@@ -41,6 +41,11 @@ const redirects = {
   // A mesma lista sob /en/, onde ficava a versão em inglês.
   ...Object.fromEntries(Object.entries(moved).map(([from, to]) => [`/en${from}`, `/en${to}`])),
   '/tags/node_exporter': '/tags/node-exporter/',
+  // Série Docker de 04 a 07/08/2026, substituída pela série de 6 partes.
+  '/blog/2026/08/04/docker-containers-imagens-primeiros-passos': '/blog/2026/08/12/docker-part-1/',
+  '/blog/2026/08/05/dockerfile-camadas-cache-multi-stage': '/blog/2026/08/14/docker-part-3/',
+  '/blog/2026/08/06/docker-redes-volumes-na-pratica': '/blog/2026/08/15/docker-part-4/',
+  '/blog/2026/08/07/docker-compose-orquestrando-containers': '/blog/2026/08/16/docker-part-5/',
 };
 
 export default defineConfig({
