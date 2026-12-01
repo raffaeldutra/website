@@ -7,6 +7,7 @@ const pt = {
   /** Rótulos do menu e do rodapé que substituem os de src/consts.ts, por endereço ou rótulo. */
   labels: {} as Record<string, string>,
   mainNav: 'Principal',
+  menu: 'Menu',
   footerNav: 'Links',
   search: 'Buscar artigos',
   themeToggle: 'Alternar tema claro e escuro',
@@ -41,6 +42,7 @@ const en: typeof pt = {
     'Mais links': 'More links',
   },
   mainNav: 'Main',
+  menu: 'Menu',
   footerNav: 'Links',
   search: 'Search articles',
   themeToggle: 'Toggle light and dark theme',
