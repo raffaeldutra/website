@@ -1,0 +1,37 @@
+---
+import Base from '../../layouts/Base.astro';
+import { LINK_GROUPS } from '../../data/links';
+import { localePaths, type Locale } from '../../i18n';
+import { ui } from '../../i18n/ui';
+
+export const getStaticPaths = localePaths;
+
+const { locale } = Astro.props as { locale: Locale };
+const t = ui[locale];
+---
+
+<Base title={t.links} description={t.linksLead}>
+  <h1>{t.links}</h1>
+  <p class="muted">{t.linksLead}</p>
+  {LINK_GROUPS.map((group) => (
+    <section>
+      <h2>{group.title[locale]}</h2>
+      <ul class="link-list">
+        {group.links.map((link) => (
+          <li>
+            <a href={link.href} rel="me noopener"><strong>{link.title}</strong> ↗</a>
+            <p>{link.description[locale]}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</Base>
+
+<style>
+  .link-list { margin: 0 0 2.5rem; padding: 0; list-style: none; }
+  .link-list li { margin: 0 0 1.25rem; }
+  .link-list a { text-decoration: none; }
+  .link-list a:hover strong { text-decoration: underline; }
+  .link-list p { margin: 0.2rem 0 0; color: var(--muted); }
+</style>
