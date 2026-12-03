@@ -2,7 +2,7 @@
 import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
-import { SITE } from '../consts';
+import { LINKS, SITE } from '../consts';
 import { HTML_LANG, localePath, otherLocale, switchLocale, toLocale } from '../i18n';
 import { ui } from '../i18n/ui';
 
@@ -13,11 +13,15 @@ interface Props {
   translation?: string | null;
   /** Para onde o seletor de idioma leva quando não há tradução. */
   fallback?: string;
+  /** Dados de artigo para Open Graph e JSON-LD. */
+  article?: { published: Date; tags: string[] };
+  /** Esconde a página dos buscadores (ex.: 404). */
+  noindex?: boolean;
 }
 
 const locale = toLocale(Astro.currentLocale);
 const other = otherLocale(locale);
-const { title, description = ui[locale].description, translation, fallback = '/' } = Astro.props;
+const { title, description = ui[locale].description, translation, fallback = '/', article, noindex = false } = Astro.props;
 const translated = translation === undefined ? switchLocale(Astro.url.pathname, locale, other) : translation;
 // Endereços das versões desta página, para os buscadores.
 const alternates = translated
@@ -29,6 +33,48 @@ const alternates = translated
   : [];
 const fullTitle = title ? `${title} · ${SITE.title}` : SITE.title;
 const canonical = new URL(Astro.url.pathname, Astro.site);
+const image = new URL('/img/og-img.png', Astro.site);
+const OG_LOCALE = { 'pt-br': 'pt_BR', en: 'en_US' } as const;
+
+// Dados estruturados (schema.org) lidos pelo Google para entender autor, site e artigos.
+const home = new URL(localePath(locale, '/'), Astro.site).href;
+const person = {
+  '@type': 'Person',
+  '@id': `${Astro.site}#person`,
+  name: SITE.title,
+  url: home,
+  image: image.href,
+  jobTitle: 'DevOps / SRE',
+  sameAs: LINKS.filter(({ href }) => href.startsWith('https://')).map(({ href }) => href),
+};
+const website = {
+  '@type': 'WebSite',
+  '@id': `${home}#website`,
+  name: SITE.title,
+  url: home,
+  inLanguage: HTML_LANG[locale],
+  publisher: { '@id': person['@id'] },
+};
+const graph: Record<string, unknown>[] = [website, person];
+if (article) {
+  graph.push({
+    '@type': 'BlogPosting',
+    '@id': `${canonical}#article`,
+    mainEntityOfPage: canonical.href,
+    url: canonical.href,
+    headline: title,
+    description,
+    image: image.href,
+    datePublished: article.published.toISOString(),
+    dateModified: article.published.toISOString(),
+    inLanguage: HTML_LANG[locale],
+    keywords: article.tags.join(', '),
+    author: { '@id': person['@id'] },
+    publisher: { '@id': person['@id'] },
+    isPartOf: { '@id': website['@id'] },
+  });
+}
+const jsonLd = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c');
 ---
 
 <!doctype html>
@@ -38,10 +84,27 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
-    <meta property="og:title" content={fullTitle} />
+    <meta name="author" content={SITE.title} />
+    {noindex && <meta name="robots" content="noindex, follow" />}
+    <meta property="og:site_name" content={SITE.title} />
+    <meta property="og:type" content={article ? 'article' : 'website'} />
+    <meta property="og:locale" content={OG_LOCALE[locale]} />
+    {translated && <meta property="og:locale:alternate" content={OG_LOCALE[other]} />}
+    <meta property="og:title" content={title ?? SITE.title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
-    <meta property="og:image" content={new URL('/img/og-img.png', Astro.site)} />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:width" content="256" />
+    <meta property="og:image:height" content="256" />
+    <meta property="og:image:alt" content={SITE.title} />
+    {article && <meta property="article:published_time" content={article.published.toISOString()} />}
+    {article && <meta property="article:author" content={home} />}
+    {article?.tags.map((tag) => <meta property="article:tag" content={tag} />)}
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={title ?? SITE.title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={image} />
+    {!noindex && <script type="application/ld+json" set:html={jsonLd} />}
     <link rel="canonical" href={canonical} />
     {alternates.map(({ lang, path }) => <link rel="alternate" hreflang={lang} href={new URL(path, Astro.site)} />)}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />

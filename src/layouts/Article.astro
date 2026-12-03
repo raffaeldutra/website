@@ -28,7 +28,7 @@ const plain = (text: string) => text.replace(/\]\([^)]*\)|[\[\]*`_]/g, '').repla
 const repeated = Boolean(body && description && plain(body).includes(plain(description.replace(/…$/, ''))));
 ---
 
-<Base title={title} description={description} translation={translation} fallback={fallback}>
+<Base title={title} description={description} translation={translation} fallback={fallback} article={{ published: date, tags }}>
   <div class="article-layout">
     <article class="prose">
       <header class="article-header">

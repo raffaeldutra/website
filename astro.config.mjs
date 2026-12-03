@@ -58,7 +58,17 @@ export default defineConfig({
     locales: ['pt-br', 'en'],
     routing: { prefixDefaultLocale: false },
   },
-  integrations: [sitemap({ i18n: { defaultLocale: 'pt-br', locales: { 'pt-br': 'pt-BR', en: 'en' } } })],
+  integrations: [
+    sitemap({
+      i18n: { defaultLocale: 'pt-br', locales: { 'pt-br': 'pt-BR', en: 'en' } },
+      // Posts levam a data no endereço; ela vira o lastmod do sitemap.
+      serialize(item) {
+        const date = item.url.match(/\/blog\/(\d{4})\/(\d{2})\/(\d{2})\//);
+        if (date) item.lastmod = `${date[1]}-${date[2]}-${date[3]}`;
+        return item;
+      },
+    }),
+  ],
   server: {
     // Nomes aceitos pelo servidor de desenvolvimento, além de localhost e IPs.
     allowedHosts: (process.env.ALLOWED_HOSTS ?? '').split(',').filter(Boolean),
