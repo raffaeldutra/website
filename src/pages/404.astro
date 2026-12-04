@@ -3,13 +3,185 @@ import Base from '../layouts/Base.astro';
 import { ui } from '../i18n/ui';
 
 // O GitHub Pages usa um único 404.html para o site todo, por isso os dois idiomas.
+// Sem JavaScript aparecem os dois; com ele, só o do endereço pedido.
+const texts = {
+  'pt-br': {
+    lead: 'O pod desta página não subiu. O endereço pode ter mudado, ou o conteúdo saiu do cluster.',
+    home: 'Voltar ao início',
+    blog: { href: '/blog/', label: 'Ver o blog' },
+    tags: { href: '/tags/', label: 'Navegar por tags' },
+  },
+  en: {
+    lead: "This page's pod never came up. The address may have changed, or the content left the cluster.",
+    home: 'Back to home',
+    blog: { href: '/en/blog/', label: 'Read the blog' },
+    tags: { href: '/en/tags/', label: 'Browse by tags' },
+  },
+} as const;
+const home = { 'pt-br': '/', en: '/en/' } as const;
+const slots = [0, 1, 2];
+const ribs = [0, 1, 2, 3, 4];
 ---
 
 <Base title={ui['pt-br'].notFound} translation={null} noindex>
-  <h1>{ui['pt-br'].notFound}</h1>
-  <p><a href="/">{ui['pt-br'].backHome}</a></p>
-  <div lang="en">
-    <h2>{ui.en.notFound}</h2>
-    <p><a href="/en/">{ui.en.backHome}</a></p>
-  </div>
+  <section class="nf">
+    <div class="nf-hero">
+      <div class="nf-copy">
+        {(['pt-br', 'en'] as const).map((locale) => (
+          <div class="nf-text" data-locale={locale} lang={locale === 'en' ? 'en' : 'pt-BR'}>
+            <p class="nf-badge"><span class="nf-dot"></span>404 · NotFound</p>
+            <h1>{ui[locale].notFound}</h1>
+            <p class="nf-lead">{texts[locale].lead}</p>
+            <div class="nf-actions">
+              <a class="nf-btn nf-btn-primary" href={home[locale]}>{texts[locale].home}</a>
+              <a class="nf-btn" href={texts[locale].blog.href}>{texts[locale].blog.label}</a>
+            </div>
+            <p class="nf-more"><a href={texts[locale].tags.href}>{texts[locale].tags.label} →</a></p>
+          </div>
+        ))}
+      </div>
+
+      <svg class="nf-art" viewBox="0 14 300 200" role="img" aria-label="Container fora do node / Container missing from its node">
+        <defs>
+          <pattern id="nf-grid" width="16" height="16" patternUnits="userSpaceOnUse">
+            <path d="M16 0H0V16" class="nf-gridline" />
+          </pattern>
+        </defs>
+        <rect y="14" width="300" height="200" rx="18" fill="url(#nf-grid)" class="nf-bg" />
+
+        <!-- Node com três vagas; a do meio está vazia. -->
+        <rect x="34" y="168" width="232" height="14" rx="4" class="nf-node" />
+        <text x="40" y="198" class="nf-label">node-01</text>
+        {slots.map((i) =>
+          i === 1 ? (
+            <rect x={44 + i * 74} y="124" width="64" height="40" rx="4" class="nf-slot" />
+          ) : (
+            <g>
+              <rect x={44 + i * 74} y="124" width="64" height="40" rx="4" class="nf-docked" />
+              {ribs.map((r) => <line x1={54 + i * 74 + r * 11} y1="130" x2={54 + i * 74 + r * 11} y2="158" class="nf-rib-muted" />)}
+            </g>
+          ),
+        )}
+        <text x="150" y="149" text-anchor="middle" class="nf-q">?</text>
+
+        <!-- O container que deveria estar na vaga, à deriva. -->
+        <g class="nf-float">
+          <g transform="rotate(-10 150 62)">
+            <rect x="100" y="38" width="100" height="50" rx="5" class="nf-box" />
+            {ribs.map((r) => <line x1={116 + r * 17} y1="45" x2={116 + r * 17} y2="81" class="nf-rib" />)}
+            <text x="150" y="70" text-anchor="middle" class="nf-code">404</text>
+          </g>
+        </g>
+        <path d="M150 96 v18" class="nf-trail" />
+      </svg>
+    </div>
+
+    <div class="nf-term" aria-hidden="true">
+      <div class="nf-bar">
+        <span></span><span></span><span></span>
+        <p>kubectl — website</p>
+      </div>
+<pre><span class="l"><span class="p">$</span> kubectl get page <span class="nf-path">/pagina</span></span><span class="l e">Error from server (NotFound): pages "<span class="nf-path">/pagina</span>" not found</span><span class="l"> </span><span class="l"><span class="p">$</span> kubectl describe pod website-7f9c-x404</span><span class="l m">Events:</span><span class="l m">  Type     Reason    Age   Message</span><span class="l"><span class="w">  Warning  Failed    3s</span>    route not found in manifest</span><span class="l"><span class="w">  Warning  BackOff   1s</span>    Back-off restarting failed container</span><span class="l"> </span><span class="l"><span class="p">$</span> cd ~<span class="nf-cursor"></span></span></pre>
+    </div>
+  </section>
 </Base>
+
+<script is:inline>
+  // Mostra o caminho pedido no terminal e só o texto do idioma do endereço.
+  (() => {
+    const path = decodeURIComponent(location.pathname);
+    document.querySelectorAll('.nf-path').forEach((el) => (el.textContent = path));
+    const en = /^\/en(\/|$)/.test(location.pathname);
+    document.querySelectorAll('.nf-text').forEach((el) => (el.hidden = el.dataset.locale !== (en ? 'en' : 'pt-br')));
+    if (en) {
+      document.documentElement.lang = 'en';
+      document.title = document.title.replace(/^[^·]+/, 'Page not found ');
+    }
+  })();
+</script>
+
+<style>
+  .nf { max-width: 60rem; margin: 2.5rem auto 4rem; }
+  .nf-hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 3rem; align-items: center; }
+
+  .nf-text + .nf-text { margin-top: 2.5rem; }
+  .nf-badge {
+    display: inline-flex; align-items: center; gap: 0.5rem; margin: 0 0 1rem; padding: 0.25rem 0.75rem;
+    border: 1px solid var(--border); border-radius: 999px; background: var(--surface);
+    color: var(--muted); font: 600 0.75rem var(--mono); letter-spacing: 0.02em;
+  }
+  .nf-dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--accent); animation: nf-pulse 1.6s ease-in-out infinite; }
+  .nf-text h1 { margin: 0 0 0.75rem; font-size: clamp(2rem, 5.5vw, 3rem); line-height: 1.1; letter-spacing: -0.03em; }
+  .nf-lead { margin: 0 0 1.75rem; color: var(--muted); font-size: 1.075rem; }
+  .nf-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+  .nf-btn {
+    padding: 0.6rem 1.15rem; border: 1px solid var(--border); border-radius: 999px; background: var(--surface);
+    color: var(--text); font-size: 0.925rem; font-weight: 600; text-decoration: none;
+    transition: transform 0.15s, border-color 0.15s, background 0.15s;
+  }
+  .nf-btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+  .nf-btn-primary { border-color: var(--brand); background: var(--brand); color: var(--on-brand); }
+  .nf-btn-primary:hover { border-color: var(--brand); filter: brightness(1.05); }
+  .nf-more { margin: 1.25rem 0 0; font-size: 0.9rem; }
+  .nf-more a { color: var(--muted); }
+  .nf-more a:hover { color: var(--accent); }
+
+  .nf-art { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); }
+  .nf-bg { fill-opacity: 1; }
+  .nf-gridline { fill: none; stroke: var(--border); stroke-width: 1; }
+  .nf-node { fill: var(--muted); fill-opacity: 0.35; }
+  .nf-label { font: 600 10px var(--mono); fill: var(--muted); }
+  .nf-docked { fill: var(--subtle); stroke: var(--border); stroke-width: 1.5; }
+  .nf-rib-muted { stroke: var(--muted); stroke-opacity: 0.3; stroke-width: 2; }
+  .nf-slot { fill: none; stroke: var(--accent); stroke-width: 1.75; stroke-dasharray: 5 4; animation: nf-dash 1s linear infinite; }
+  .nf-q { font: 700 18px var(--mono); fill: var(--accent); }
+  .nf-box { fill: var(--brand); }
+  .nf-rib { stroke: var(--on-brand); stroke-opacity: 0.22; stroke-width: 3; }
+  .nf-code { font: 800 22px var(--mono); fill: var(--on-brand); }
+  .nf-trail { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 2 5; stroke-linecap: round; opacity: 0.6; }
+  .nf-float { animation: nf-bob 4.5s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+
+  .nf-term { margin-top: 3rem; overflow: hidden; border: 1px solid var(--border); border-radius: 0.9rem; background: #1b1714; box-shadow: 0 12px 32px -18px rgb(0 0 0 / 0.45); }
+  .nf-bar { display: flex; align-items: center; gap: 0.4rem; padding: 0.65rem 0.9rem; border-bottom: 1px solid rgb(255 255 255 / 0.07); background: #241f1b; }
+  .nf-bar span { width: 0.7rem; height: 0.7rem; border-radius: 50%; background: #4a413a; }
+  .nf-bar span:first-child { background: #ff5f57; }
+  .nf-bar span:nth-child(2) { background: #febc2e; }
+  .nf-bar span:nth-child(3) { background: #28c840; }
+  .nf-bar p { flex: 1; margin: 0 3.3rem 0 0; color: #a39890; font: 0.75rem var(--mono); text-align: center; }
+  .nf-term pre { margin: 0; padding: 1.1rem 1.25rem 1.25rem; overflow-x: auto; color: #ece4de; font: 0.8rem/1.7 var(--mono); }
+  .nf-term .l { display: block; opacity: 0; animation: nf-in 0.35s ease-out forwards; }
+  .nf-term .p { color: #ff8a2a; user-select: none; }
+  .nf-term .e { color: #ff7a6b; }
+  .nf-term .w { color: #febc2e; }
+  .nf-term .m { color: #a39890; }
+  .nf-cursor { display: inline-block; width: 0.55em; height: 1.1em; margin-left: 0.25em; vertical-align: -0.2em; background: #ff8a2a; animation: nf-blink 1s steps(1) infinite; }
+  .nf-term .l:nth-child(1) { animation-delay: 0.1s; }
+  .nf-term .l:nth-child(2) { animation-delay: 0.45s; }
+  .nf-term .l:nth-child(3) { animation-delay: 0.55s; }
+  .nf-term .l:nth-child(4) { animation-delay: 0.9s; }
+  .nf-term .l:nth-child(5) { animation-delay: 1.2s; }
+  .nf-term .l:nth-child(6) { animation-delay: 1.3s; }
+  .nf-term .l:nth-child(7) { animation-delay: 1.45s; }
+  .nf-term .l:nth-child(8) { animation-delay: 1.6s; }
+  .nf-term .l:nth-child(9) { animation-delay: 1.7s; }
+  .nf-term .l:nth-child(10) { animation-delay: 2s; }
+
+  @keyframes nf-bob { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-7px) rotate(4deg); } }
+  @keyframes nf-dash { to { stroke-dashoffset: -9; } }
+  @keyframes nf-pulse { 50% { opacity: 0.35; } }
+  @keyframes nf-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+  @keyframes nf-blink { 50% { opacity: 0; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nf-float, .nf-slot, .nf-dot, .nf-cursor { animation: none; }
+    .nf-term .l { opacity: 1; animation: none; }
+  }
+
+  @media (max-width: 48rem) {
+    .nf { margin-top: 1.5rem; }
+    .nf-hero { grid-template-columns: 1fr; gap: 2rem; }
+    .nf-art { order: -1; max-width: 22rem; margin: 0 auto; }
+    .nf-term { margin-top: 2rem; }
+    .nf-term pre { font-size: 0.72rem; padding: 1rem; }
+  }
+</style>
